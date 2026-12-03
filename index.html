@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="왕장택시">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>왕장운수 택시미터기</title>
+<style>
+:root{
+  --u:min(1vh,0.5vw);
+  --red:#ff3b2f; --redG:#2a0806;
+  --amb:#ffb21e; --ambG:#251903;
+  --grn:#39ff7a; --grnG:#06240f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a1a1a;color:#ddd;overflow:hidden;
+  font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  gap:calc(1.4*var(--u));
+  padding:calc(1.8*var(--u)) max(calc(2.4*var(--u)),env(safe-area-inset-right)) calc(1.8*var(--u)) max(calc(2.4*var(--u)),env(safe-area-inset-left));
+  background:linear-gradient(180deg,#2b2b2b,#141414 60%,#0d0d0d);}
+
+/* ---------- 상단 ---------- */
+header{height:calc(11*var(--u));display:flex;align-items:center;gap:calc(2*var(--u))}
+.plate{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 calc(2.4*var(--u));
+  background:linear-gradient(180deg,#ffd21a,#f2b900);color:#1a1300;border-radius:calc(1.2*var(--u));
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.5);white-space:nowrap}
+.plate b{font-size:calc(4.6*var(--u));letter-spacing:.08em;line-height:1.05;font-weight:900}
+.plate small{font-size:calc(2.4*var(--u));font-weight:700;opacity:.8}
+.lamps{flex:1;display:flex;gap:calc(1.2*var(--u));height:78%}
+.lamp{flex:1;display:flex;align-items:center;justify-content:center;border-radius:calc(.8*var(--u));
+  background:#120303;border:1px solid #2c0a08;color:#3a1210;font-weight:900;
+  font-size:calc(3.1*var(--u));letter-spacing:.06em;transition:.15s;white-space:nowrap}
+.lamp.on{background:#3a0705;color:#ff5a48;border-color:#ff3b2f;
+  text-shadow:0 0 6px #ff2a1a,0 0 14px #ff2a1a;box-shadow:0 0 12px rgba(255,50,30,.45),inset 0 0 10px rgba(255,60,30,.3)}
+.lamp.on.g{background:#062010;color:#5dff8f;border-color:#2bd965;text-shadow:0 0 6px #22ff66;box-shadow:0 0 12px rgba(40,255,110,.35)}
+.lamp.on.a{background:#2a1a02;color:#ffc94a;border-color:#ffb21e;text-shadow:0 0 6px #ffa600;box-shadow:0 0 12px rgba(255,170,0,.35)}
+.right{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;height:100%;gap:calc(.4*var(--u))}
+#clock{font-size:calc(4.4*var(--u));font-weight:800;color:#e8e8e8;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.badges{display:flex;gap:calc(.8*var(--u))}
+.badge{font-size:calc(2.1*var(--u));font-weight:800;padding:calc(.2*var(--u)) calc(1*var(--u));border-radius:99px;background:#333;color:#888}
+.badge.ok{background:#0f3a1c;color:#56f08a}.badge.weak{background:#3a3005;color:#ffd24a}.badge.sim{background:#0b2a4a;color:#6cc4ff}
+
+/* ---------- 표시창 ---------- */
+main{flex:1;min-height:0;display:grid;grid-template-columns:calc(42*var(--u)) 1fr calc(46*var(--u));gap:calc(1.6*var(--u));
+  background:#020202;border-radius:calc(2*var(--u));padding:calc(2*var(--u));
+  border:calc(.7*var(--u)) solid #262626;
+  box-shadow:inset 0 0 30px rgba(0,0,0,.9),inset 0 2px 0 rgba(255,255,255,.04),0 3px 10px rgba(0,0,0,.6);position:relative;overflow:hidden}
+main::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.06),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 70%,rgba(255,255,255,.03))}
+.cell{min-width:0;min-height:0;display:flex;flex-direction:column}
+.lbl{font-size:calc(2.4*var(--u));color:#7a2a24;font-weight:800;letter-spacing:.2em}
+.lbl.a{color:#7a5a1a}
+#horseBox{justify-content:center;align-items:center;gap:calc(1*var(--u))}
+#horse{width:100%;flex:1;min-height:0}
+#period{font-size:calc(3*var(--u));font-weight:900;color:#ff5a48;text-shadow:0 0 8px #ff2a1a;letter-spacing:.1em;min-height:1.2em}
+#period.day{color:#4a1a16;text-shadow:none}
+#fareBox{justify-content:center}
+.fareRow{display:flex;align-items:flex-end;gap:calc(1*var(--u));flex:1;min-height:0}
+#fare{flex:1;height:100%;min-width:0}
+#fare svg,.seg svg{width:100%;height:100%;display:block}
+.won{font-size:calc(5*var(--u));font-weight:900;color:#ff4a3a;text-shadow:0 0 8px #ff2a1a;padding-bottom:calc(2*var(--u))}
+#fareSub{display:flex;justify-content:space-between;font-size:calc(2.5*var(--u));color:#8a3a30;font-weight:700;min-height:1.3em}
+#fareSub span.hot{color:#ff6b5a;text-shadow:0 0 6px #ff2a1a}
+#info{justify-content:space-between;gap:calc(.6*var(--u))}
+.irow{flex:1;min-height:0;display:flex;flex-direction:column}
+.irow .seg{flex:1;min-height:0}
+.seg .on{fill:var(--c)} .seg .off{fill:var(--g)}
+.seg.red{--c:var(--red);--g:var(--redG)} .seg.amb{--c:var(--amb);--g:var(--ambG)}
+.seg.red svg{filter:drop-shadow(0 0 calc(.8*var(--u)) rgba(255,50,30,.85))}
+.seg.amb svg{filter:drop-shadow(0 0 calc(.6*var(--u)) rgba(255,170,0,.7))}
+.dim .seg .on{fill:var(--g)}
+
+/* ---------- 버튼 ---------- */
+footer{height:calc(19*var(--u));display:flex;gap:calc(1.4*var(--u))}
+.btns{flex:1;display:flex;gap:calc(1.2*var(--u))}
+button{font-family:inherit;cursor:pointer}
+.k{flex:1;min-width:0;border:none;border-radius:calc(1.4*var(--u));color:#e9e9e9;
+  background:linear-gradient(180deg,#4a4a4a,#2a2a2a);font-weight:900;font-size:calc(3.6*var(--u));
+  box-shadow:0 calc(.8*var(--u)) 0 #0c0c0c,0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.3*var(--u));line-height:1.1;
+  transform:translateY(0);transition:transform .05s}
+.k small{font-size:calc(2.1*var(--u));font-weight:700;opacity:.6}
+.k:active{transform:translateY(calc(.6*var(--u)));box-shadow:0 calc(.2*var(--u)) 0 #0c0c0c,inset 0 1px 0 rgba(255,255,255,.1)}
+.k.red{background:linear-gradient(180deg,#d8352b,#9c1c14);color:#fff}
+.k.grn{background:linear-gradient(180deg,#2f9e55,#1b6a36);color:#fff}
+.k.blu{background:linear-gradient(180deg,#2e78c8,#1b4f8a);color:#fff}
+.k.yel{background:linear-gradient(180deg,#f0c020,#b88c00);color:#1d1500}
+.k.on{outline:calc(.5*var(--u)) solid #ffd24a;outline-offset:-2px}
+.k.small{flex:.72}
+.k:disabled{opacity:.35}
+#simBox{display:none;width:calc(62*var(--u));flex-direction:column;justify-content:center;gap:calc(1*var(--u));
+  background:#0c1a28;border:1px solid #1d3a5a;border-radius:calc(1.4*var(--u));padding:calc(1.2*var(--u)) calc(1.8*var(--u))}
+#simBox.show{display:flex}
+#simBox .top{display:flex;justify-content:space-between;font-size:calc(2.6*var(--u));font-weight:800;color:#8cc8ff}
+#simSpeed{width:100%;accent-color:#4aa8ff;height:calc(4*var(--u))}
+#simBox .pre{display:flex;gap:calc(.8*var(--u))}
+#simBox .pre button{flex:1;border:none;border-radius:calc(.8*var(--u));background:#1d3a5a;color:#cfe6ff;font-weight:800;font-size:calc(2.5*var(--u));padding:calc(.8*var(--u)) 0}
+
+/* ---------- 모달 ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:calc(3*var(--u))}
+.modal.show{display:flex}
+.sheet{background:#1f1f1f;border:1px solid #3a3a3a;border-radius:calc(2*var(--u));max-height:100%;overflow:auto;
+  padding:calc(2.6*var(--u)) calc(3*var(--u));color:#e6e6e6;font-size:calc(3*var(--u));width:min(92vw,calc(150*var(--u)))}
+.sheet h2{margin:0 0 calc(1.6*var(--u));font-size:calc(4*var(--u))}
+.row2{display:flex;gap:calc(1.2*var(--u));margin-top:calc(2*var(--u))}
+.row2 button{flex:1;border:none;border-radius:calc(1.2*var(--u));padding:calc(1.8*var(--u));font-size:calc(3*var(--u));font-weight:800;background:#3a3a3a;color:#eee}
+.row2 button.pri{background:#d8352b;color:#fff}
+/* 영수증 */
+#rcptWrap .sheet{background:transparent;border:none;padding:0;width:auto;display:flex;gap:calc(2*var(--u));align-items:stretch}
+.paper{width:calc(78*var(--u));background:#fbfbf6;color:#1b1b1b;font-family:"D2Coding","Consolas","Menlo",monospace;
+  padding:calc(2.6*var(--u)) calc(3*var(--u));font-size:calc(2.6*var(--u));line-height:1.5;overflow:auto;
+  box-shadow:0 6px 20px rgba(0,0,0,.6);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
+.paper h3{text-align:center;margin:0;font-size:calc(4*var(--u));letter-spacing:.2em}
+.paper .c{text-align:center}
+.paper hr{border:none;border-top:1px dashed #888;margin:calc(1*var(--u)) 0}
+.paper .l{display:flex;justify-content:space-between;gap:1em}
+.paper .tot{font-size:calc(4*var(--u));font-weight:900}
+.paper .note{font-size:calc(2*var(--u));color:#666;text-align:center}
+.rside{display:flex;flex-direction:column;justify-content:flex-end;gap:calc(1.2*var(--u));width:calc(34*var(--u))}
+.rside button{border:none;border-radius:calc(1.4*var(--u));padding:calc(2.2*var(--u));font-size:calc(3.2*var(--u));font-weight:900;background:#3a3a3a;color:#eee}
+.rside button.pri{background:#2f9e55;color:#fff}
+/* 기록 */
+table{width:100%;border-collapse:collapse;font-size:calc(2.7*var(--u))}
+th,td{padding:calc(1*var(--u)) calc(.8*var(--u));border-bottom:1px solid #333;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer} tbody tr:active{background:#2a2a2a}
+.empty{color:#888;text-align:center;padding:calc(4*var(--u))}
+/* 설정 */
+.form{display:grid;grid-template-columns:auto 1fr;gap:calc(1.2*var(--u)) calc(2*var(--u));align-items:center}
+.form input[type=text],.form select{font:inherit;font-size:calc(3*var(--u));padding:calc(1*var(--u)) calc(1.4*var(--u));border-radius:calc(.8*var(--u));border:1px solid #444;background:#111;color:#eee;width:100%}
+.form label.ck{display:flex;align-items:center;gap:calc(1*var(--u))}
+.form input[type=checkbox]{width:calc(3.6*var(--u));height:calc(3.6*var(--u))}
+.hint{font-size:calc(2.3*var(--u));color:#888;margin-top:calc(1.6*var(--u));line-height:1.5}
+
+#toast{position:fixed;left:50%;top:calc(14*var(--u));transform:translateX(-50%);background:rgba(20,20,20,.95);border:1px solid #555;
+  color:#fff;padding:calc(1.4*var(--u)) calc(3*var(--u));border-radius:99px;font-size:calc(2.8*var(--u));font-weight:700;z-index:30;
+  opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+
+/* 세로 화면 안내 */
+#rotate{display:none;position:fixed;inset:0;z-index:50;background:#0b0b0b;color:#eee;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-size:18px;padding:24px}
+#rotate .ph{width:64px;height:108px;border:5px solid #ffd21a;border-radius:12px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="plate"><b id="coName">왕장운수</b><small id="plateNo">서울 31사 7777</small></div>
+    <div class="lamps">
+      <div class="lamp" id="lVacant">빈차</div>
+      <div class="lamp g" id="lHired">주행</div>
+      <div class="lamp a" id="lPaid">지불</div>
+      <div class="lamp" id="lSur">할증</div>
+      <div class="lamp" id="lNight">심야</div>
+      <div class="lamp" id="lOut">시계외</div>
+    </div>
+    <div class="right">
+      <div id="clock">00:00</div>
+      <div class="badges"><span class="badge" id="gpsBadge">GPS</span><span class="badge" id="simBadge" hidden>SIM</span></div>
+    </div>
+  </header>
+
+  <main id="disp">
+    <div class="cell" id="horseBox">
+      <canvas id="horse"></canvas>
+      <div id="period" class="day">주간</div>
+    </div>
+    <div class="cell" id="fareBox">
+      <div class="lbl">요 금</div>
+      <div class="fareRow"><div id="fare" class="seg red"></div><div class="won">원</div></div>
+      <div id="fareSub"><span id="unitInfo">131m · 30초당 100원</span><span id="baseInfo">기본 1.6km</span></div>
+    </div>
+    <div class="cell" id="info">
+      <div class="irow"><div class="lbl a">거리 km</div><div id="dist" class="seg amb"></div></div>
+      <div class="irow"><div class="lbl a">시간</div><div id="time" class="seg amb"></div></div>
+      <div class="irow"><div class="lbl a">속도 km/h</div><div id="speed" class="seg amb"></div></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="btns">
+      <button class="k red" id="bVacant">빈차<small>리셋</small></button>
+      <button class="k grn" id="bHire">주행<small>출발</small></button>
+      <button class="k yel" id="bPay">지불<small>정산</small></button>
+      <button class="k" id="bOut">시계외<small>할증 20%</small></button>
+      <button class="k blu small" id="bSim">시뮬<small>가상주행</small></button>
+      <button class="k small" id="bLog">기록<small>운행</small></button>
+      <button class="k small" id="bSet">설정<small>⚙</small></button>
+    </div>
+    <div id="simBox">
+      <div class="top"><span>가상 주행 속도</span><span id="simVal">0 km/h</span></div>
+      <input type="range" id="simSpeed" min="0" max="120" step="1" value="0">
+      <div class="pre"><button data-v="0">정차</button><button data-v="10">정체 10</button><button data-v="40">40</button><button data-v="70">70</button><button data-v="100">100</button></div>
+    </div>
+  </footer>
+</div>
+
+<!-- 영수증 -->
+<div class="modal" id="rcptWrap"><div class="sheet">
+  <div class="paper" id="paper"></div>
+  <div class="rside">
+    <button id="rClose">닫기</button>
+    <button class="pri" id="rVacant">빈차로 전환</button>
+  </div>
+</div></div>
+
+<!-- 기록 -->
+<div class="modal" id="logWrap"><div class="sheet">
+  <h2>운행 기록</h2>
+  <div id="logBody"></div>
+  <div class="row2"><button id="logClear">전체 삭제</button><button class="pri" id="logClose">닫기</button></div>
+</div></div>
+
+<!-- 설정 -->
+<div class="modal" id="setWrap"><div class="sheet">
+  <h2>설정</h2>
+  <div class="form">
+    <span>회사명</span><input type="text" id="sCo" maxlength="10">
+    <span>차량번호</span><input type="text" id="sPlate" maxlength="14">
+    <span>기사님</span><input type="text" id="sDriver" maxlength="10">
+    <span>요금 시간대</span>
+    <select id="sMode">
+      <option value="auto">자동 (현재 시각 기준)</option>
+      <option value="day">주간 고정</option>
+      <option value="n20">심야 20% 고정 (22~23시, 02~04시)</option>
+      <option value="n40">심야 40% 고정 (23~02시)</option>
+    </select>
+    <span>효과음</span><label class="ck"><input type="checkbox" id="sSound"> 켜기</label>
+    <span>전체화면</span><label class="ck"><input type="checkbox" id="sFull"> 주행 시작 시 전체화면·가로 고정</label>
+  </div>
+  <div class="hint">요금 기준: 서울 중형택시 (기본 1.6km 4,800원 · 131m당 100원 · 15.72km/h 미만 시 30초당 100원 · 심야 20/40% · 시계외 20%)<br>재미로 만든 미터기입니다. 실제 요금 청구에는 쓸 수 없어요.</div>
+  <div class="row2"><button id="setFull">지금 전체화면</button><button class="pri" id="setSave">저장</button></div>
+</div></div>
+
+<div id="toast"></div>
+<div id="rotate"><div class="ph"></div><div>휴대폰을 <b>가로</b>로 돌려주세요</div><div style="font-size:13px;color:#888">왕장운수 택시미터기는 가로 화면 전용입니다</div></div>
+
+<script>
+'use strict';
+/* ================= 저장소 ================= */
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const K_CFG='wj-taxi-cfg', K_LOG='wj-taxi-log', K_TRIP='wj-taxi-trip';
+const cfg=Object.assign({co:'왕장운수',plate:'서울 31사 7777',driver:'왕장',mode:'auto',sound:true,full:true},store.get(K_CFG,{}));
+
+/* ================= 요금 규칙 (서울 중형) ================= */
+const BASE_M=1600, UNIT_M=131, UNIT_S=30, SLOW_KMH=15.72;
+const PERIODS={
+  day:{base:4800,rate:0,  label:'주간'},
+  n20:{base:5800,rate:0.2,label:'심야 20%'},
+  n40:{base:6700,rate:0.4,label:'심야 40%'}
+};
+function periodKey(d=new Date()){
+  if(cfg.mode!=='auto') return cfg.mode;
+  const h=d.getHours();
+  if(h>=23||h<2) return 'n40';
+  if(h>=22||h<4) return 'n20';
+  return 'day';
+}
+function unitAmount(pk,out){return Math.round(100*(1+PERIODS[pk].rate+(out?0.2:0)))}
+
+/* ================= 상태 ================= */
+const S={
+  state:'vacant',          // vacant | hired | paid
+  out:false,               // 시계외 할증
+  sim:false, simKmh:0,
+  speed:0,
+  trip:null,
+  last:null                // 마지막 정산 기록
+};
+const gps={id:null,last:null,pending:0,speed:0,lastFix:0,acc:null,status:'off'};
+
+/* ================= 7세그먼트 ================= */
+const DIG={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg','-':'g',' ':''};
+const Hs=(y,a,b,h=5)=>`${a},${y} ${a+h},${y-h} ${b-h},${y-h} ${b},${y} ${b-h},${y+h} ${a+h},${y+h}`;
+const Vs=(x,a,b,h=5)=>`${x},${a} ${x+h},${a+h} ${x+h},${b-h} ${x},${b} ${x-h},${b-h} ${x-h},${a+h}`;
+const SEGP={a:Hs(6,11,45),g:Hs(50,11,45),d:Hs(94,11,45),f:Vs(8,9,47),b:Vs(48,9,47),e:Vs(8,53,91),c:Vs(48,53,91)};
+function seg(el,text){
+  if(el._t===text) return; el._t=text;
+  const cells=[];
+  for(const ch of text){ if(ch==='.'&&cells.length){cells[cells.length-1].dot=true;continue} cells.push({ch,dot:false}); }
+  let x=0; const out=[];
+  for(const c of cells){
+    if(c.ch===':'){ out.push(`<g transform="translate(${x},0)"><circle cx="12" cy="30" r="5.5" class="on"/><circle cx="7" cy="72" r="5.5" class="on"/></g>`); x+=24; continue; }
+    const on=DIG[c.ch]??'';
+    let s=`<g transform="translate(${x+10},0) skewX(-6)">`;
+    for(const k of 'abcdefg') s+=`<polygon points="${SEGP[k]}" class="${on.includes(k)?'on':'off'}"/>`;
+    s+=`<circle cx="58" cy="93" r="5" class="${c.dot?'on':'off'}"/></g>`;
+    out.push(s); x+=68;
+  }
+  el.innerHTML=`<svg viewBox="-4 -2 ${x+14} 104" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>`;
+}
+
+/* ================= LED 말 ================= */
+const BODY=[
+"................#.......",
+"...............###......",
+"..............#####.....",
+".............###.###....",
+"............###...##....",
+"...........####.........",
+"..#.##########..........",
+"...###########..........",
+"....##########..........",
+"....##......##.........."];
+const LEGS=[
+["...##........##.........",
+ "..##..........##........",
+ ".##............##.......",
+ ".#..............#......."],
+["....##.......##.........",
+ "....#.#......#.#........",
+ "....#..#.....#..#.......",
+ "....#...#....#...#......"],
+["....##......##..........",
+ ".....##....##...........",
+ "......#...##............",
+ "......#...#............."],
+["....##.......##.........",
+ "....#.#......#.#........",
+ "....#..#.....#..#.......",
+ "....#...#....#...#......"]];
+const STAND=["....##.......##.........","....##.......##.........","....##.......##.........","....##.......##........."];
+const COLS=24, ROWS=16;
+const cv=document.getElementById('horse'), cx=cv.getContext('2d');
+let hFrame=0,hAcc=0,ground=0,gAcc=0,lastRaf=performance.now();
+function sizeCanvas(){
+  const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*d)); cv.height=Math.max(1,Math.round(r.height*d));
+}
+function drawHorse(){
+  const W=cv.width,H=cv.height; cx.clearRect(0,0,W,H);
+  const cell=Math.min(W/COLS,H/ROWS), ox=(W-cell*COLS)/2, oy=(H-cell*ROWS)/2, rad=cell*0.36;
+  const running=S.state==='hired';
+  const legs=running?LEGS[hFrame]:STAND;
+  const bob=running&&(hFrame===0||hFrame===2)?0:(running?1:0);
+  const grid=[];
+  for(let r=0;r<ROWS;r++){grid.push(new Array(COLS).fill(0))}
+  BODY.forEach((row,r)=>{for(let c=0;c<COLS;c++) if(row[c]==='#'&&r+bob<ROWS) grid[r+bob][c]=1});
+  legs.forEach((row,i)=>{const r=BODY.length+i+bob; if(r>=ROWS-1) return; for(let c=0;c<COLS;c++) if(row[c]==='#') grid[r][c]=1});
+  for(let c=0;c<COLS;c++) if(((c+ground)%6)<3) grid[ROWS-1][c]=2;
+  const lit=S.state==='vacant'?'#6a1a14':'#ff3b2f';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=grid[r][c];
+    const x=ox+c*cell+cell/2,y=oy+r*cell+cell/2;
+    cx.beginPath(); cx.arc(x,y,rad,0,Math.PI*2);
+    if(v===1){cx.fillStyle=lit;cx.shadowColor='#ff2a1a';cx.shadowBlur=S.state==='vacant'?0:cell*.9}
+    else if(v===2){cx.fillStyle=S.state==='hired'?'#ffb21e':'#3a2a06';cx.shadowBlur=0}
+    else {cx.fillStyle='#1d0605';cx.shadowBlur=0}
+    cx.fill();
+  }
+  cx.shadowBlur=0;
+}
+function raf(now){
+  const dt=Math.min(.1,(now-lastRaf)/1000); lastRaf=now;
+  if(S.state==='hired'){
+    const fps=S.speed<1?3:Math.min(16,4+S.speed/7);
+    hAcc+=dt*fps; while(hAcc>=1){hAcc-=1;hFrame=(hFrame+1)%4}
+    gAcc+=dt*(S.speed/3.6)*0.8; while(gAcc>=1){gAcc-=1;ground=(ground+1)%6}
+  }
+  drawHorse(); requestAnimationFrame(raf);
+}
+
+/* ================= 소리 ================= */
+let AC=null;
+function ac(){ if(!AC){const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; AC=new C()} if(AC.state==='suspended') AC.resume(); return AC }
+function tone(f,dur=.06,vol=.12,when=0,type='square'){
+  if(!cfg.sound) return; const a=ac(); if(!a) return;
+  try{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;
+    o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}
+}
+const sfx={
+  tick(){tone(2200,.04,.08)},
+  start(){tone(880,.15,.12,0,'sine');tone(1320,.25,.12,.16,'sine')},
+  pay(){[1047,1319,1568,2093].forEach((f,i)=>tone(f,.14,.1,i*.11,'triangle'))},
+  print(){for(let i=0;i<14;i++) tone(300+Math.random()*120,.03,.05,.5+i*.045,'sawtooth')},
+  btn(){tone(1200,.03,.06)}
+};
+
+/* ================= 운행 로직 ================= */
+function newTrip(){
+  const pk=periodKey();
+  return {start:Date.now(),pk0:pk,base:PERIODS[pk].base,fare:PERIODS[pk].base,distM:0,equivM:0,sec:0,slowSec:0,units:0,unitSum:0,outUsed:false,sim:S.sim,lastT:Date.now()};
+}
+function tick(){
+  const now=Date.now();
+  // 속도·이동거리 산출
+  let dDist=0;
+  if(S.sim){
+    S.speed=S.simKmh;
+  }else{
+    if(now-gps.lastFix>6000) gps.speed*=0.6;
+    if(gps.speed<0.8) gps.speed=0;
+    S.speed=gps.speed;
+  }
+  if(S.state==='hired'&&S.trip){
+    const t=S.trip, dt=Math.min(10,(now-t.lastT)/1000); t.lastT=now;
+    dDist=S.sim?S.simKmh/3.6*dt:gps.pending; gps.pending=0;
+    t.sec+=dt; t.distM+=dDist; t.equivM+=dDist;
+    if(S.speed<SLOW_KMH){t.slowSec+=dt; t.equivM+=dt/UNIT_S*UNIT_M}   // 시간·거리 부분 동시병산
+    if(S.out) t.outUsed=true;
+    const target=Math.floor(Math.max(0,t.equivM-BASE_M)/UNIT_M);
+    let added=0;
+    while(t.units<target){t.units++; const a=unitAmount(periodKey(),S.out); t.fare+=a; t.unitSum+=a; added++}
+    if(added) {sfx.tick(); flashFare()}
+  }else{ gps.pending=0 }
+  render();
+}
+let saveAcc=0;
+setInterval(()=>{tick(); if(++saveAcc>=10){saveAcc=0; persistTrip()}},200);
+function persistTrip(){ store.set(K_TRIP,S.state==='hired'?{trip:S.trip,out:S.out,sim:S.sim}:null) }
+
+function flashFare(){const f=document.getElementById('fare');f.style.filter='brightness(1.6)';setTimeout(()=>f.style.filter='',90)}
+
+/* ================= 렌더 ================= */
+const $=id=>document.getElementById(id);
+function fmtTime(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`}
+function won(n){return n.toLocaleString('ko-KR')+'원'}
+function render(){
+  const pk=periodKey(), t=S.trip;
+  // 램프
+  $('lVacant').classList.toggle('on',S.state==='vacant');
+  $('lHired').classList.toggle('on',S.state==='hired');
+  $('lPaid').classList.toggle('on',S.state==='paid');
+  $('lNight').classList.toggle('on',pk!=='day');
+  $('lOut').classList.toggle('on',S.out);
+  $('lSur').classList.toggle('on',pk!=='day'||S.out);
+  const per=$('period'); per.textContent=PERIODS[pk].label+(S.out?' +시계외':''); per.className=(pk==='day'&&!S.out)?'day':'';
+  $('unitInfo').textContent=`131m · 30초당 ${unitAmount(pk,S.out)}원`;
+  $('unitInfo').className=(pk!=='day'||S.out)?'hot':'';
+  $('baseInfo').textContent=`기본 1.6km ${PERIODS[t?t.pk0:pk].base.toLocaleString()}원`;
+  // 숫자
+  const disp=$('disp');
+  if(S.state==='vacant'){
+    seg($('fare'),'      '); seg($('dist'),'  0.00'); seg($('time'),'0:00:00'); seg($('speed'),'  0');
+    disp.classList.add('dim');
+  }else{
+    disp.classList.remove('dim');
+    const fareShown=S.state==='paid'&&S.last?S.last.paid:t.fare;
+    seg($('fare'),String(fareShown).padStart(6,' '));
+    const km=(t.distM/1000); seg($('dist'),(km<100?km.toFixed(2):km.toFixed(1)).padStart(6,' '));
+    seg($('time'),fmtTime(t.sec));
+    seg($('speed'),String(Math.round(S.state==='hired'?S.speed:0)).padStart(3,' '));
+  }
+  // 버튼
+  $('bHire').disabled=S.state!=='vacant';
+  $('bPay').disabled=S.state!=='hired';
+  $('bVacant').disabled=S.state==='hired';
+  $('bOut').classList.toggle('on',S.out);
+  $('bSim').classList.toggle('on',S.sim);
+  // GPS 배지
+  const gb=$('gpsBadge');
+  gb.className='badge'+(S.sim?'':gps.status==='ok'?' ok':gps.status==='weak'?' weak':'');
+  gb.textContent=S.sim?'GPS 꺼짐':gps.status==='ok'?`GPS ±${Math.round(gps.acc)}m`:gps.status==='weak'?'GPS 약함':gps.status==='wait'?'GPS 찾는 중':'GPS';
+  $('simBadge').hidden=!S.sim;
+}
+function clock(){const d=new Date();$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+setInterval(clock,1000);
+
+/* ================= GPS ================= */
+function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
+  const s=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+function startGPS(){
+  if(gps.id!=null) return true;
+  if(!('geolocation' in navigator)){toast('이 기기는 GPS를 지원하지 않아요. 시뮬레이션으로 전환합니다');setSim(true);return false}
+  if(!window.isSecureContext){toast('GPS는 https 주소에서만 작동해요. 시뮬레이션으로 전환합니다');setSim(true);return false}
+  gps.status='wait';
+  gps.id=navigator.geolocation.watchPosition(onPos,err=>{
+    stopGPS(); gps.status='off';
+    toast(err.code===1?'위치 권한이 거부됐어요. 시뮬레이션으로 전환합니다':'GPS 신호를 받을 수 없어요. 시뮬레이션으로 전환합니다');
+    setSim(true);
+  },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  return true;
+}
+function stopGPS(){ if(gps.id!=null){navigator.geolocation.clearWatch(gps.id);gps.id=null} gps.last=null; gps.speed=0; if(gps.status!=='off') gps.status='off' }
+function onPos(p){
+  const c=p.coords, now=Date.now(), pt={lat:c.latitude,lon:c.longitude,t:p.timestamp||now};
+  gps.acc=c.accuracy;
+  if(c.accuracy>35){gps.status='weak';return}
+  gps.status='ok';
+  if(!gps.last){gps.last=pt;gps.lastFix=now;return}
+  const d=hav(gps.last,pt), dt=(pt.t-gps.last.t)/1000;
+  if(dt<=0) return;
+  const v=d/dt;                                   // m/s
+  if(v>70){gps.last=pt;return}                    // 순간이동(튐) 무시
+  const devSpd=(c.speed!=null&&!isNaN(c.speed))?c.speed:null;
+  if(d<Math.max(4,c.accuracy*0.4)&&(devSpd==null||devSpd<1.2)){ // 제자리 떨림 무시
+    gps.speed=gps.speed*0.5; gps.lastFix=now; return;
+  }
+  gps.pending+=d; gps.last=pt; gps.lastFix=now;
+  const kmh=(devSpd!=null?devSpd:v)*3.6;
+  gps.speed=gps.speed*0.4+kmh*0.6;
+}
+
+/* ================= 화면 유지·전체화면 ================= */
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+function releaseAwake(){try{wake&&wake.release()}catch(e){} wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.state==='hired') keepAwake()});
+async function goFull(){
+  try{const el=document.documentElement;
+    if(!document.fullscreenElement&&el.requestFullscreen) await el.requestFullscreen({navigationUI:'hide'});
+    if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape');
+  }catch(e){}
+}
+
+/* ================= 동작 ================= */
+function setSim(on){
+  S.sim=on; $('simBox').classList.toggle('show',on);
+  if(on){stopGPS()} else { S.simKmh=0; $('simSpeed').value=0; $('simVal').textContent='0 km/h'; if(S.state==='hired') startGPS() }
+  render();
+}
+function hire(){
+  if(S.state!=='vacant') return;
+  ac(); if(cfg.full) goFull();
+  if(!S.sim) startGPS();
+  S.trip=newTrip(); S.state='hired'; S.last=null; hFrame=0;
+  keepAwake(); sfx.start(); persistTrip(); render();
+}
+function pay(){
+  if(S.state!=='hired') return;
+  tick();
+  const t=S.trip, paid=Math.round(t.fare/100)*100;   // 10원 단위 반올림
+  const log=store.get(K_LOG,[]);
+  const rec={no:(log[0]?.no||0)+1,start:t.start,end:Date.now(),distM:Math.round(t.distM),sec:Math.round(t.sec),slowSec:Math.round(t.slowSec),
+    base:t.base,unitSum:t.unitSum,units:t.units,fare:t.fare,paid,pk0:t.pk0,out:t.outUsed,sim:t.sim,co:cfg.co,plate:cfg.plate,driver:cfg.driver};
+  log.unshift(rec); store.set(K_LOG,log.slice(0,100));
+  S.last=rec; S.state='paid'; S.speed=0;
+  if(!S.sim) stopGPS();
+  releaseAwake(); store.set(K_TRIP,null);
+  sfx.pay(); sfx.print(); render();
+  setTimeout(()=>showReceipt(rec),350);
+}
+function vacant(){
+  if(S.state==='hired') return;
+  S.state='vacant'; S.trip=null; S.last=null; S.out=false; hide('rcptWrap'); render(); sfx.btn();
+}
+
+/* ================= 영수증 ================= */
+function dt2(ts){const d=new Date(ts);return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function showReceipt(r){
+  const L=(a,b)=>`<div class="l"><span>${a}</span><span>${b}</span></div>`;
+  $('paper').innerHTML=
+   `<h3>${esc(r.co)}</h3><div class="c">택시 승차 영수증</div><hr>`+
+   L('차량번호',esc(r.plate))+L('기사',esc(r.driver))+L('영수증 No.',String(r.no).padStart(5,'0'))+`<hr>`+
+   L('승차',dt2(r.start))+L('하차',dt2(r.end))+L('주행거리',(r.distM/1000).toFixed(2)+' km')+L('승차시간',fmtTime(r.sec))+L('저속(시간요금)',fmtTime(r.slowSec))+`<hr>`+
+   L('요금 시간대',PERIODS[r.pk0].label+(r.out?' + 시계외':''))+L('기본요금 (1.6km)',won(r.base))+L(`주행요금 (${r.units}회)`,won(r.unitSum))+L('미터 요금',won(r.fare))+`<hr>`+
+   `<div class="l tot"><span>합계</span><span>${won(r.paid)}</span></div>`+
+   `<div class="note">10원 단위 반올림 적용${r.sim?' · 가상 주행':''}</div><hr>`+
+   `<div class="c">이용해 주셔서 감사합니다 🐎</div><div class="note">재미용 미터기 · 실제 요금 청구용 아님</div>`;
+  show('rcptWrap');
+}
+
+/* ================= 기록 ================= */
+function showLog(){
+  const log=store.get(K_LOG,[]);
+  $('logBody').innerHTML=log.length?
+   `<table><thead><tr><th>승차</th><th>거리</th><th>시간</th><th>요금</th></tr></thead><tbody>`+
+   log.map((r,i)=>`<tr data-i="${i}"><td>${dt2(r.start)}${r.sim?' <small style="color:#6cc4ff">SIM</small>':''}</td><td>${(r.distM/1000).toFixed(2)}km</td><td>${fmtTime(r.sec)}</td><td>${won(r.paid)}</td></tr>`).join('')+
+   `</tbody></table>`:`<div class="empty">아직 운행 기록이 없어요</div>`;
+  $('logClear').textContent='전체 삭제'; $('logClear').dataset.arm='';
+  show('logWrap');
+}
+
+/* ================= 모달·토스트 ================= */
+function show(id){$('toast').classList.remove('show');$(id).classList.add('show')}
+function hide(id){$(id).classList.remove('show')}
+let tT=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),3000)}
+function applyCfg(){$('coName').textContent=cfg.co||'왕장운수';$('plateNo').textContent=cfg.plate||''}
+
+/* ================= 이벤트 ================= */
+$('bHire').onclick=hire;
+$('bPay').onclick=pay;
+$('bVacant').onclick=vacant;
+$('bOut').onclick=()=>{S.out=!S.out;sfx.btn();toast(S.out?'시계외 할증 20% 적용':'시계외 할증 해제');render()};
+$('bSim').onclick=()=>{ac();setSim(!S.sim);sfx.btn();toast(S.sim?'가상 주행 모드: 슬라이더로 속도를 조절하세요':'GPS 모드로 전환')};
+$('bLog').onclick=()=>{sfx.btn();showLog()};
+$('bSet').onclick=()=>{sfx.btn();
+  $('sCo').value=cfg.co;$('sPlate').value=cfg.plate;$('sDriver').value=cfg.driver;$('sMode').value=cfg.mode;$('sSound').checked=cfg.sound;$('sFull').checked=cfg.full;show('setWrap')};
+$('setSave').onclick=()=>{cfg.co=$('sCo').value.trim()||'왕장운수';cfg.plate=$('sPlate').value.trim();cfg.driver=$('sDriver').value.trim();cfg.mode=$('sMode').value;cfg.sound=$('sSound').checked;cfg.full=$('sFull').checked;
+  store.set(K_CFG,cfg);applyCfg();hide('setWrap');render();toast('설정을 저장했어요')};
+$('setFull').onclick=()=>{goFull()};
+$('simSpeed').oninput=e=>{S.simKmh=+e.target.value;$('simVal').textContent=S.simKmh+' km/h'};
+document.querySelectorAll('#simBox .pre button').forEach(b=>b.onclick=()=>{S.simKmh=+b.dataset.v;$('simSpeed').value=S.simKmh;$('simVal').textContent=S.simKmh+' km/h';sfx.btn()});
+$('rClose').onclick=()=>hide('rcptWrap');
+$('rVacant').onclick=vacant;
+$('logClose').onclick=()=>hide('logWrap');
+$('logClear').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';return}
+  store.set(K_LOG,[]);showLog();toast('운행 기록을 모두 지웠어요')};
+$('logBody').onclick=e=>{const tr=e.target.closest('tr[data-i]');if(!tr) return;const r=store.get(K_LOG,[])[+tr.dataset.i];if(r){hide('logWrap');showReceipt(r)}};
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m) m.classList.remove('show')}));
+window.addEventListener('resize',sizeCanvas);
+
+/* ================= 시작 ================= */
+(function init(){
+  applyCfg(); sizeCanvas(); clock();
+  const saved=store.get(K_TRIP,null);           // 새로고침해도 운행 이어가기
+  if(saved&&saved.trip){
+    S.trip=saved.trip; S.trip.lastT=Date.now(); S.out=!!saved.out; S.state='hired';
+    setSim(!!saved.sim); if(!S.sim) startGPS(); keepAwake(); toast('진행 중이던 운행을 이어갑니다');
+  }
+  render(); requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>
